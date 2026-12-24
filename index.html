@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DOLCHI – The Christmas Edit</title>
+<meta name="claude:search" content="A bakery point-of-sale and inventory app in red and white. Bill customers, calculate change, manage stock and review sales history.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--red:#B50909;--wine:#741D28;--card:#fff;--bg:#FFF9F7;--blush:#F5E6E4;--ink:#402A2A;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+h1,h2,h3{font-family:'Cormorant Garamond',Georgia,serif;margin:0;color:var(--wine)}
+header,main{max-width:1300px;margin:auto;padding:12px 16px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-bottom:2px solid var(--red)}
+h1{font-size:34px;letter-spacing:6px;color:var(--red)}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--blush);border-radius:10px;padding:7px 11px;background:var(--card)}
+button{cursor:pointer}button:disabled{opacity:.4;cursor:default}.red{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.on{background:var(--wine);color:var(--card)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.box{background:var(--card);border:1px solid var(--blush);border-radius:16px;padding:14px;box-shadow:0 3px 12px #741d2812;margin-bottom:12px}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}#stats b{display:block;font-size:22px;color:var(--red)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:16px}@media(max-width:900px){.cols{grid-template-columns:1fr}}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:12px}
+#grid .box{margin:0;display:flex;flex-direction:column;gap:5px}#grid h3{font-size:19px}#grid button{margin-top:auto}
+.tag{font-size:12px;font-weight:700;color:var(--red);background:var(--blush);border-radius:6px;padding:1px 7px;align-self:start}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:7px 5px;border-bottom:1px solid var(--blush)}td input{width:85px}
+.big{font-size:38px;font-weight:700;color:var(--red)}.between{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}#screen{text-align:right;font-size:22px;padding:6px;overflow-wrap:anywhere}
+dialog{border:2px solid var(--red);border-radius:16px;background:var(--card);color:var(--ink);width:min(380px,92vw)}
+[hidden]{display:none!important}
+#stats,#cats,aside .box:nth-child(3){display:none}
+#grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}#grid button.box{text-align:left;min-height:110px}#grid b{font-size:18px;color:var(--red)}
+@media print{header,main{display:none}dialog{border:0;color:#000;background:#fff}dialog button{display:none}}
+</style></head><body>
+<header><div><h1>DOLCHI</h1>✦ The Christmas Edit ✦</div><nav class="row" id="nav"></nav><div id="clock"></div></header>
+<main>
+<section id="Dashboard">
+<div id="stats"></div>
+<div class="cols">
+<div><div class="row"><input id="q" type="search" placeholder="Search products… (Enter adds first match)" style="flex:1"></div>
+<div class="row" id="cats" style="margin-top:8px"></div><div id="grid"></div></div>
+<aside>
+<div class="box"><h2>Current Bill</h2><div id="cart"></div>
+<div class="between"><h3>Grand total</h3><span class="big" id="total"></span></div></div>
+<div class="box"><h2>Cash &amp; Change</h2>
+<div class="between">Bill amount <b id="bill"></b></div>
+<div class="row" style="margin:8px 0"><input id="cash" type="number" min="0" step="any" placeholder="Cash received ₹" style="flex:1;min-width:0;font-size:20px"></div><div class="row" style="margin-bottom:8px"><button id="exact">Exact / UPI</button><button onclick="$('cash').value=200;renderCash()">₹200</button><button onclick="$('cash').value=500;renderCash()">₹500</button><button onclick="$('cash').value=1000;renderCash()">₹1000</button><button onclick="$('cash').value=2000;renderCash()">₹2000</button></div>
+<div id="changeLabel">Change to return</div><div class="big" id="change"></div>
+<div class="row"><button class="red" id="confirm" style="flex:1">CONFIRM SALE</button><button id="cancel">Cancel Bill</button></div><p id="done" class="tag" role="status" style="font-size:18px"></p></div>
+<div class="box"><h3>Calculator</h3><div id="screen">0</div><div id="keys"></div></div>
+</aside></div></section>
+<section id="Inventory" hidden>
+<form class="box row" id="addForm"><h2 style="width:100%">Add product</h2>
+<input name="n" placeholder="Name" required><input name="price" type="number" min="0" step="any" placeholder="Price ₹" required><select name="c"></select><input name="stock" type="number" min="0" step="1" placeholder="Stock" required><button class="red">Add product</button></form>
+<div class="box scroll"><table id="inv"></table></div></section>
+<section id="History" hidden><div class="box"><div class="between"><h2>Sales History</h2><button id="reset">Reset daily stats</button></div><p id="today"></p><div class="scroll"><table id="tx"></table></div></div></section>
+</main>
+<dialog id="dlg"></dialog>
+<script>
+const $=id=>document.getElementById(id),C=['Cakes & Desserts','Cookies & Bakes','Festive Treats','Take-Home Goodies'];
+const menu=['Cloud Cake:290,Tiramisu:390,Strawberry Cheesecake:320,Rum Plum Cake Slice:260,Fruit Plum Cake Slice:240','Chocolate Chip Cookies:180,White Chocolate Chip Cookies:110,Brioche with Cream Cheese:180,Bun Maska:120','Cupcakes:180,Vanilla Caramel Mou:40,Dark Chocolate & Chilli Mou:40','Rum Plum Cake:990,Fruit Plum Cake:850,Strawberry Jam:350,Coconut Cookies:240,Ajwain-Jeera Cookies:240'];
+const fresh=()=>({p:menu.flatMap((g,c)=>g.split(',').map((x,i)=>{const[n,price]=x.split(':');return{id:c+'-'+i,n,price:+price,c,init:0,left:0,sold:0}})),cart:{},tx:[],reset:0,seq:0});
+// Storage layer: replace these two methods to use Firebase or another database
+const Store={load(){const s=localStorage.getItem('dolchi-v1');return s?JSON.parse(s):fresh()},save(s){localStorage.setItem('dolchi-v1',JSON.stringify(s))}};
+let S,cat=-1,broken=false;
+try{S=Store.load()}catch(e){S=fresh();broken=true}
+const money=v=>'₹'+v.toLocaleString('en-IN',{maximumFractionDigits:2}),r2=v=>Math.round(v*100)/100;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const find=(s,id)=>s.p.find(p=>p.id===id),whole=v=>v!==''&&Number.isInteger(+v)&&+v>=0;
+const lines=()=>Object.entries(S.cart).map(([id,q])=>({...find(S,id),q}));
+const total=()=>r2(lines().reduce((a,l)=>a+l.price*l.q,0));
+const todays=()=>S.tx.filter(t=>t.at>S.reset&&new Date(t.at).toDateString()===new Date().toDateString());
+const sum=(a,f)=>r2(a.reduce((x,y)=>x+f(y),0)),units=t=>sum(t.items,i=>i.q);
+function show(html){$('dlg').innerHTML=html+'<p><button onclick="dlg.close()">Close</button></p>';$('dlg').open||$('dlg').showModal()}
+function ask(text,yes){show('<p>'+text+'</p><button class="red" id="yes">Yes, continue</button>');$('yes').onclick=()=>{$('dlg').close();yes()}}
+// All changes apply to a copy and take effect only once saved
+function commit(fn){
+ if(broken){show('Saved data could not be read, so nothing will be changed. Check browser storage settings and reload.');return false}
+ try{const s=JSON.parse(JSON.stringify(S));fn(s);Store.save(s);S=s}catch(e){show('Could not save. No changes were made.');return false}
+ render();return true}
+function qty(id,d){const p=find(S,id),q=(S.cart[id]||0)+d;
+ if(d>0&&q>p.left)return show('Only '+p.left+' of '+esc(p.n)+' in stock.');
+ commit(s=>{if(q>0)s.cart[id]=q;else delete s.cart[id]})}
+const matches=()=>S.p.filter(p=>(cat<0||p.c===cat)&&p.n.toLowerCase().includes($('q').value.trim().toLowerCase()));
+const tag=p=>p.left===0?'<span class="tag">Out of stock</span>':p.left<=5?'<span class="tag">Low stock</span>':'';
+function renderGrid(){$('grid').innerHTML=matches().map(p=>`<button class="box" onclick="$('done').textContent='';qty('${p.id}',1)" ${(S.cart[p.id]||0)>=p.left?'disabled':''}><h3>${esc(p.n)}</h3><b>${money(p.price)}</b><small>${p.left} left${S.cart[p.id]?' · '+S.cart[p.id]+' in bill':''}</small>${tag(p)}</button>`).join('')||'No products found.'}
+function renderCash(){const t=total(),v=$('cash').value,d=r2((+v||0)-t);
+ $('bill').textContent=money(t);$('changeLabel').textContent=d<0?'Amount still due':'Change to return';$('change').textContent=money(Math.abs(v===''?0:d));
+ $('confirm').disabled=!lines().length||(v!==''&&d<0)||lines().some(l=>l.q>l.left)}
+function render(){
+ const t=todays();
+ $('stats').innerHTML=[['Total Products',S.p.length],['Total Stock Available',sum(S.p,p=>p.left)],['Total Items Sold',sum(S.tx,units)],["Today's Revenue",money(sum(t,x=>x.total))]].map(([a,b])=>`<div class="box">${a}<b>${b}</b></div>`).join('');
+ $('cats').innerHTML=['All',...C].map((c,i)=>`<button class="${cat===i-1?'on':''}" onclick="cat=${i-1};render()">${c}</button>`).join('');
+ renderGrid();
+ $('cart').innerHTML=lines().length?'<div class="scroll"><table><tr><th>Product<th>Qty<th>Total<th></tr>'+lines().map(l=>`<tr><td>${esc(l.n)}<br><small>${money(l.price)}${l.q>l.left?' · exceeds stock!':''}</small><td style="white-space:nowrap"><button onclick="qty('${l.id}',-1)">−</button> ${l.q} <button onclick="qty('${l.id}',1)">+</button><td>${money(r2(l.price*l.q))}<td><button aria-label="Remove" onclick="qty('${l.id}',${-l.q})">✕</button>`).join('')+'</table></div>':'<p>No items yet. Tap + Add.</p>';
+ $('total').textContent=money(total());renderCash();
+ $('inv').innerHTML='<tr><th>Product<th>Price ₹<th>Initial stock<th>Remaining<th>Sold<th>Restock<th></tr>'+S.p.map(p=>`<tr><td>${esc(p.n)} ${tag(p)}<td><input type="number" value="${p.price}" onchange="edit('${p.id}','price',this.value)"><td><input type="number" value="${p.init}" onchange="edit('${p.id}','init',this.value)"><td>${p.left}<td>${p.sold}<td style="white-space:nowrap"><input type="number" id="r${p.id}" placeholder="Qty"> <button onclick="edit('${p.id}','add',$('r${p.id}').value)">Add</button><td><button onclick="removeP('${p.id}')">Remove</button>`).join('');
+ $('today').textContent=`Today: ${money(sum(t,x=>x.total))} revenue · ${sum(t,units)} items sold`;
+ $('tx').innerHTML='<tr><th>ID<th>Date &amp; time<th>Products × qty<th>Total<th>Cash<th>Change<th></tr>'+[...S.tx].reverse().map(x=>`<tr><td>${x.id}<td>${new Date(x.at).toLocaleString('en-IN')}<td>${x.items.map(i=>esc(i.n)+' × '+i.q).join(', ')}<td>${money(x.total)}<td>${money(x.cash)}<td>${money(x.change)}<td><button onclick="receipt('${x.id}')">Receipt</button>`).join('')}
+function edit(id,k,v){const p=find(S,id);
+ const ok=k==='price'?v!==''&&+v>=0:whole(v)&&(k!=='init'||+v>=p.sold);
+ if(!ok){render();return show(k==='init'?'Initial stock must be a whole number, at least the quantity sold ('+p.sold+').':'Enter a valid non-negative '+(k==='price'?'price.':'whole number.'))}
+ commit(s=>{const x=find(s,id);if(k==='price')x.price=r2(+v);else if(k==='add'){x.left+=+v;x.init+=+v}else{x.init=+v;x.left=x.init-x.sold}})}
+function removeP(id){ask('Remove '+esc(find(S,id).n)+'? Past sales are kept.',()=>commit(s=>{s.p=s.p.filter(p=>p.id!==id);delete s.cart[id]}))}
+function receipt(id){const x=S.tx.find(t=>t.id===id);
+ show(`<h2>DOLCHI</h2><p>${x.id}<br>${new Date(x.at).toLocaleString('en-IN')}</p><table>${x.items.map(i=>`<tr><td>${esc(i.n)}<br><small>${i.q} × ${money(i.price)}</small><td>${money(r2(i.q*i.price))}`).join('')}</table><h3>Total ${money(x.total)}</h3><p>Cash ${money(x.cash)}<br>Change <b style="font-size:24px">${money(x.change)}</b></p><p>Thank you. Merry Christmas! ✦</p><button class="red" onclick="print()">Print receipt</button>`)}
+$('confirm').onclick=()=>{const t=total(),cash=$('cash').value===''?t:+$('cash').value,items=lines();
+ if(!items.length||cash<t||items.some(l=>l.q>l.left))return;
+ let id;if(commit(s=>{items.forEach(l=>{const p=find(s,l.id);if(l.q>p.left)throw 0;p.left-=l.q;p.sold+=l.q});
+  id='DOL-'+String(++s.seq).padStart(4,'0');s.tx.push({id,at:Date.now(),items:items.map(({n,price,q})=>({n,price,q})),total:t,cash,change:r2(cash-t)});s.cart={}})){
+  $('cash').value='';renderCash();$('done').textContent='✓ '+id+' saved · Return '+money(r2(cash-t))}};
+$('cancel').onclick=()=>{if(commit(s=>{s.cart={}})){$('cash').value='';renderCash()}};
+$('exact').onclick=()=>{$('cash').value=total();renderCash()};
+$('cash').oninput=renderCash;$('q').oninput=renderGrid;
+$('q').onkeydown=e=>{const p=matches()[0];if(e.key==='Enter'&&p){qty(p.id,1);$('q').select()}};
+$('reset').onclick=()=>ask("Reset today's sales statistics? Inventory and history are kept.",()=>commit(s=>{s.reset=Date.now()}));
+$('addForm').c.innerHTML=C.map((c,i)=>`<option value="${i}">${c}</option>`).join('');
+$('addForm').onsubmit=e=>{e.preventDefault();const f=e.target,n=f.n.value.trim(),st=f.stock.value;
+ if(!n||!whole(st)||S.p.some(p=>p.n.toLowerCase()===n.toLowerCase()))return show('Enter a new product name and a whole stock quantity.');
+ if(commit(s=>s.p.push({id:'u'+Date.now(),n,price:r2(+f.price.value),c:+f.c.value,init:+st,left:+st,sold:0})))f.reset()};
+['Dashboard','Inventory','History'].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n==='History'?'Sales History':n;if(!i)b.className='on';
+ b.onclick=()=>{document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==n);[...$('nav').children].forEach(x=>x.className=x===b?'on':'')};$('nav').append(b)});
+// Calculator (separate from billing)
+let cur='0',prev=null,op='',done=false;
+function key(k){
+ if(k==='C'){cur='0';prev=null;op='';done=false}
+ else if(k==='⌫'){if(!done)cur=cur.slice(0,-1)||'0'}
+ else if(/[\d.]/.test(k)){if(done){cur='0';done=false}if(k==='.'){if(!cur.includes('.'))cur+='.'}else cur=cur==='0'?k:cur+k}
+ else{if(op&&!done){const a=prev,b=+cur,v={'+':a+b,'−':a-b,'×':a*b,'÷':a/b}[op];cur=Number.isFinite(v)?String(+v.toPrecision(12)):'Error'}
+  if(cur==='Error'){prev=null;op=''}else{prev=+cur;op=k==='='?'':k}done=true}
+ $('screen').textContent=cur}
+['C','⌫','.','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','='].forEach(k=>{const b=document.createElement('button');b.textContent=k;if(k==='0')b.style.gridColumn='span 2';if(k==='=')b.style.gridColumn='span 2';b.onclick=()=>key(k);$('keys').append(b)});
+const tick=()=>$('clock').textContent=new Date().toLocaleString('en-IN',{dateStyle:'full',timeStyle:'short'});
+let day=new Date().toDateString();
+setInterval(()=>{tick();if(day!==new Date().toDateString()){day=new Date().toDateString();render()}},10000);
+addEventListener('storage',()=>{try{S=Store.load();render()}catch(e){broken=true}});
+tick();render();
+if(broken)show('Saved data could not be read. It has not been overwritten.');
+</script></body></html>
